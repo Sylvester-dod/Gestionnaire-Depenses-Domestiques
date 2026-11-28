@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="GestionnaireDepenses.Console/GestionnaireDepenses.Console.csproj" />
+  <Project Path="GestionnaireDepenses.Core/GestionnaireDepenses.Core.csproj" />
+  <Project Path="GestionnaireDepenses/GestionnaireDepenses.csproj" />
+</Solution>

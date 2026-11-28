@@ -10,4 +10,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\GestionnaireDepenses.Core\GestionnaireDepenses.Core.csproj" />
+  </ItemGroup>
+
 </Project>

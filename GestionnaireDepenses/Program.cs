@@ -1,41 +1,51 @@
+using GestionnaireDepenses.Repositories.Implementations;
+using GestionnaireDepenses.Repositories.Interfaces;
+using GestionnaireDepenses.Services.Implementations;
+using GestionnaireDepenses.Services.Interfaces;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+// ==========================================
+// 1. CONFIGURATION DES SERVICES
+// ==========================================
+
+// Permet à ASP.NET Core d'utiliser les Controllers.
+builder.Services.AddControllers();
+
+// ==========================================
+// 2. ENREGISTREMENT DES REPOSITORY
+// ==========================================
+
+builder.Services.AddSingleton<IDepenseRepository, DepenseRepositoryImpl>();
+
+builder.Services.AddSingleton<IFactureRepository, FactureRepositoryImpl>();
+
+builder.Services.AddSingleton<IBudgetRepository, BudgetRepositoryImpl>();
+
+// ==========================================
+// 3. ENREGISTREMENT DES SERVICES
+// ==========================================
+
+builder.Services.AddScoped<IDepenseService, DepenseServiceImpl>();
+
+builder.Services.AddScoped<IFactureService, FactureServiceImpl>();
+
+builder.Services.AddScoped<IBudgetService, BudgetServiceImpl>();
+
+// ==========================================
+// 4. CONSTRUCTION DE L'APPLICATION
+// ==========================================
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
+// ==========================================
+// 5. CONFIGURATION DES ROUTES
+// ==========================================
 
-app.UseHttpsRedirection();
+app.MapControllers();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
-
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+// ==========================================
+// 6. DEMARRAGE DE L'APPLICATION
+// ==========================================
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

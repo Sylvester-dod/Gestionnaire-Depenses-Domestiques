@@ -54,34 +54,59 @@ namespace GestionnaireDepenses.Services.Implementations
         }
 
         public bool Modifier(Depense depense)
-        {
-            if (depense == null)
-            {
-                throw new ArgumentNullException(nameof(depense));
-            }
+{
+    if (depense == null)
+    {
+        throw new ArgumentNullException(nameof(depense));
+    }
 
-            if (depense.Id <= 0)
-            {
-                throw new ArgumentException("Identifiant invalide.");
-            }
+    if (depense.Id <= 0)
+    {
+        throw new ArgumentException("Identifiant invalide.");
+    }
 
-            if (string.IsNullOrWhiteSpace(depense.Libelle))
-            {
-                throw new ArgumentException("Le libellé est obligatoire.");
-            }
+    // Vérifier que la dépense existe
+    Depense? depenseExistante =
+        _depenseRepository.ObtenirParId(depense.Id);
 
-            if (depense.Montant <= 0)
-            {
-                throw new ArgumentException("Le montant doit être supérieur à zéro.");
-            }
+    if (depenseExistante == null)
+    {
+        return false;
+    }
 
-            if (string.IsNullOrWhiteSpace(depense.Categorie))
-            {
-                throw new ArgumentException("La catégorie est obligatoire.");
-            }
+    // Empêcher la modification directe d'une dépense
+    // générée automatiquement par une facture payée.
+    if (depenseExistante.FactureId != null)
+    {
+        throw new InvalidOperationException(
+            "Cette dépense provient d'une facture payée. " +
+            "Elle ne peut pas être modifiée directement."
+        );
+    }
 
-            return _depenseRepository.Modifier(depense);
-        }
+    if (string.IsNullOrWhiteSpace(depense.Libelle))
+    {
+        throw new ArgumentException("Le libellé est obligatoire.");
+    }
+
+    if (depense.Montant <= 0)
+    {
+        throw new ArgumentException(
+            "Le montant doit être supérieur à zéro."
+        );
+    }
+
+    if (string.IsNullOrWhiteSpace(depense.Categorie))
+    {
+        throw new ArgumentException("La catégorie est obligatoire.");
+    }
+
+    // Une dépense manuelle ne doit pas être associée
+    // artificiellement à une facture.
+    depense.FactureId = null;
+
+    return _depenseRepository.Modifier(depense);
+}
 
         public bool Supprimer(int id)
         {
@@ -110,13 +135,13 @@ namespace GestionnaireDepenses.Services.Implementations
                 return ObtenirToutes();
             }
 
-            recherche = recherche.Trim().ToLower();
+            recherche = recherche.Trim();
 
             return _depenseRepository.ObtenirToutes()
                 .Where(d =>
-                    d.Libelle.ToLower().Contains(recherche) ||
-                    d.Categorie.ToLower().Contains(recherche) ||
-                    d.Montant.ToString().Contains(recherche))
+                    d.Libelle.Contains(recherche,StringComparison.OrdinalIgnoreCase) ||
+                    d.Categorie.Contains(recherche,StringComparison.OrdinalIgnoreCase) ||
+                    d.Montant.ToString().Contains(recherche, StringComparison.OrdinalIgnoreCase))
                 .ToList();
         }
 

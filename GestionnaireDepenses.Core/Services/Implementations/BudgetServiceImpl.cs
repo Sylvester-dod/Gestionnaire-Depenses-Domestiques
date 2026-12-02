@@ -72,14 +72,17 @@ namespace GestionnaireDepenses.Services.Implementations
         }
 
         public decimal CalculerTotalDepenses(int mois, int annee)
-        {
-            ValiderMoisAnnee(mois, annee);
+{
+    ValiderMoisAnnee(mois, annee);
 
-            return _depenseRepository.ObtenirToutes()
-                .Where(d => d.Date.Month == mois &&
-                            d.Date.Year == annee)
-                .Sum(d => d.Montant);
-        }
+    DateTime debutMois = new DateTime(annee, mois, 1);
+    DateTime debutMoisSuivant = debutMois.AddMonths(1);
+
+    return _depenseRepository.ObtenirToutes()
+        .Where(d => d.Date >= debutMois &&
+                    d.Date < debutMoisSuivant)
+        .Sum(d => d.Montant);
+}
 
         public decimal CalculerSolde(int mois, int annee)
         {

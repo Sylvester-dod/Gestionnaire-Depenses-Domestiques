@@ -1,5 +1,6 @@
 using GestionnaireDepenses.Models;
 using GestionnaireDepenses.Repositories.Interfaces;
+using GestionnaireDepenses.Data;
 
 namespace GestionnaireDepenses.Repositories.Implementations
 {
@@ -7,13 +8,35 @@ namespace GestionnaireDepenses.Repositories.Implementations
     {
         private readonly List<Facture> _factures = new();
 
+        private readonly JsonFileStorage _stockage;
+
         private int _prochainId = 1;
+
+        public FactureRepositoryImpl()
+        {
+            _stockage = new JsonFileStorage();
+
+            // Charger les factures sauvegardées
+            List<Facture> facturesChargees =
+                _stockage.Charger<Facture>("factures.json");
+
+            _factures.AddRange(facturesChargees);
+
+            // Déterminer le prochain ID disponible
+            if (_factures.Count > 0)
+            {
+                _prochainId = _factures.Max(f => f.Id) + 1;
+            }
+        }
 
         public Facture Ajouter(Facture facture)
         {
             facture.Id = _prochainId++;
 
             _factures.Add(facture);
+
+            // Sauvegarder les factures
+            _stockage.Sauvegarder("factures.json", _factures);
 
             return facture;
         }
@@ -46,6 +69,9 @@ namespace GestionnaireDepenses.Repositories.Implementations
             factureExistante.EstPayee = facture.EstPayee;
             factureExistante.DatePaiement = facture.DatePaiement;
 
+            // Sauvegarder les modifications
+            _stockage.Sauvegarder("factures.json", _factures);
+
             return true;
         }
 
@@ -59,6 +85,9 @@ namespace GestionnaireDepenses.Repositories.Implementations
             }
 
             _factures.Remove(facture);
+
+            // Sauvegarder après la suppression
+            _stockage.Sauvegarder("factures.json", _factures);
 
             return true;
         }

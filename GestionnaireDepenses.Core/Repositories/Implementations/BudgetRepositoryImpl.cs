@@ -1,5 +1,6 @@
 using GestionnaireDepenses.Models;
 using GestionnaireDepenses.Repositories.Interfaces;
+using GestionnaireDepenses.Data;
 
 namespace GestionnaireDepenses.Repositories.Implementations
 {
@@ -7,13 +8,35 @@ namespace GestionnaireDepenses.Repositories.Implementations
     {
         private readonly List<Budget> _budgets = new();
 
+        private readonly JsonFileStorage _stockage;
+
         private int _prochainId = 1;
+
+        public BudgetRepositoryImpl()
+        {
+            _stockage = new JsonFileStorage();
+
+            // Charger les budgets sauvegardés
+            List<Budget> budgetsCharges =
+                _stockage.Charger<Budget>("budgets.json");
+
+            _budgets.AddRange(budgetsCharges);
+
+            // Déterminer le prochain ID disponible
+            if (_budgets.Count > 0)
+            {
+                _prochainId = _budgets.Max(b => b.Id) + 1;
+            }
+        }
 
         public Budget Ajouter(Budget budget)
         {
             budget.Id = _prochainId++;
 
             _budgets.Add(budget);
+
+            // Sauvegarder les budgets
+            _stockage.Sauvegarder("budgets.json", _budgets);
 
             return budget;
         }
@@ -48,6 +71,9 @@ namespace GestionnaireDepenses.Repositories.Implementations
             budgetExistant.Mois = budget.Mois;
             budgetExistant.Annee = budget.Annee;
 
+            // Sauvegarder les modifications
+            _stockage.Sauvegarder("budgets.json", _budgets);
+
             return true;
         }
 
@@ -61,6 +87,9 @@ namespace GestionnaireDepenses.Repositories.Implementations
             }
 
             _budgets.Remove(budget);
+
+            // Sauvegarder après la suppression
+            _stockage.Sauvegarder("budgets.json", _budgets);
 
             return true;
         }

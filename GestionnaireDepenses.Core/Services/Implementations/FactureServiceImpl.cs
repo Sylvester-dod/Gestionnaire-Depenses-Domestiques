@@ -132,38 +132,55 @@ namespace GestionnaireDepenses.Services.Implementations
         }
 
         public bool MarquerPayee(int id)
-        {
-            Facture? facture = _factureRepository.ObtenirParId(id);
+{
+    Facture? facture = _factureRepository.ObtenirParId(id);
 
-            if (facture == null)
-            {
-                return false;
-            }
+    if (facture == null)
+    {
+        return false;
+    }
 
-            // Si elle est déjà payée, ne pas créer une deuxième dépense.
-            if (facture.EstPayee)
-            {
-                return true;
-            }
+    // Vérifier si une dépense liée à cette facture existe déjà.
+    Depense? depenseExistante = _depenseRepository
+        .ObtenirToutes()
+        .FirstOrDefault(d => d.FactureId == facture.Id);
 
-            facture.EstPayee = true;
-            facture.DatePaiement = DateTime.Today;
+    // Si la facture n'est pas encore payée,
+    // la marquer comme payée.
+    if (!facture.EstPayee)
+    {
+        facture.EstPayee = true;
+        facture.DatePaiement = DateTime.Today;
 
+        bool factureModifiee =
             _factureRepository.Modifier(facture);
 
-            Depense depense = new Depense
-            {
-                Libelle = facture.Libelle,
-                Montant = facture.Montant,
-                Categorie = facture.Categorie,
-                Date = DateTime.Today,
-                FactureId = facture.Id
-            };
-
-            _depenseRepository.Ajouter(depense);
-
-            return true;
+        if (!factureModifiee)
+        {
+            return false;
         }
+    }
+
+    // Si la dépense existe déjà, ne pas en créer une autre.
+    if (depenseExistante != null)
+    {
+        return true;
+    }
+
+    // Créer la dépense uniquement si elle n'existe pas.
+    Depense depense = new Depense
+    {
+        Libelle = facture.Libelle,
+        Montant = facture.Montant,
+        Categorie = facture.Categorie,
+        Date = facture.DatePaiement ?? DateTime.Today,
+        FactureId = facture.Id
+    };
+
+    _depenseRepository.Ajouter(depense);
+
+    return true;
+}
 
         public List<Facture> ObtenirFacturesImpayees()
         {
